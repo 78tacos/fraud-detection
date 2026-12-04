@@ -13,7 +13,7 @@ def fit_logistic(x_train, y_train) -> LogisticRegression:
     return model
 
 
-def fit_isolation_forest(x_train, *, contamination: float = 0.025) -> IsolationForest:
+def fit_isolation_forest(x_train, *, contamination: float | str = 0.025) -> IsolationForest:
     """Fit an Isolation Forest anomaly detector on the training features."""
     model = IsolationForest(
         n_estimators=100,
