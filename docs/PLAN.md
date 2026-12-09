@@ -1,6 +1,6 @@
 # Plan: Fraud Detection
 
-**Status: scaffold / WIP.** Baselines run and metrics are wired; the real dataset is downloaded only when you want it.
+**Status: v1 complete.** All four models, PR curve plots, threshold tuning, cost-sensitive dollar-loss evaluation, interactive Streamlit + Plotly explorer, model card, and CI are implemented and tested offline on synthetic data.
 
 This page collects the plan for this project in one place. It combines the original project idea (November 26, 2026) with the feature checklist in the [README](../README.md).
 
@@ -12,27 +12,25 @@ Credit-card fraud and anomaly detection that flags suspicious transactions, with
 
 Status matches the README checklist.
 
-### In the scaffold
+### Completed
 
 - [x] Synthetic imbalanced dataset generator (for tests and demos)
 - [x] Download script / instructions for the public Kaggle dataset
-- [x] Scaled train/test split
+- [x] Chronological train/test split with cyclical time-of-day encoding and train-only scaling
 - [x] Logistic regression baseline (supervised)
 - [x] Isolation Forest baseline (unsupervised anomaly detection)
-- [x] Precision, recall, F1, and average precision reporting
-
-### Still to build
-
-- [ ] Precision-recall curve plots and threshold tuning
-- [ ] Cost-sensitive evaluation (false negative vs false positive costs)
-- [ ] Additional models (gradient boosting, autoencoder)
-- [ ] Model card documenting limitations and leakage risks
-
-The README explanation of the precision/recall tradeoffs is part of the original idea, so write it up as the project moves past the scaffold.
+- [x] Additional models: HistGradientBoostingClassifier and MLP Reconstruction Autoencoder
+- [x] Precision, recall, F1, average precision (PR AUC), and ROC AUC reporting
+- [x] Precision-recall curve plots and threshold tuning
+- [x] Cost-sensitive evaluation (false negative dollar loss vs. false positive review cost)
+- [x] Interactive Streamlit + Plotly explorer (`src/fraud_detection/app.py`) and CLI HTML plot export
+- [x] Model card documenting limitations and leakage risks ([docs/MODEL_CARD.md](MODEL_CARD.md))
+- [x] README explanation of precision/recall tradeoffs
+- [x] GitHub Actions CI (`ruff` + `pytest`)
 
 ## Tech stack
 
-Python, pandas, NumPy, and scikit-learn.
+Python, pandas, NumPy, scikit-learn, Plotly, and Streamlit.
 
 ## Data rules
 

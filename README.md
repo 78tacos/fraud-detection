@@ -1,29 +1,40 @@
 # Fraud Detection
 
-**Status: scaffold / WIP**
+**Status: active / v1**
 
-Project plan: [docs/PLAN.md](docs/PLAN.md)
+Project plan: [docs/PLAN.md](docs/PLAN.md) | Model card: [docs/MODEL_CARD.md](docs/MODEL_CARD.md)
 
-A starter project for credit-card fraud and anomaly detection, with a precision/recall focus on a highly imbalanced label. It is meant as a public portfolio scaffold: baselines run, metrics are wired, and the real dataset is downloaded only when you want it.
+A credit-card fraud and anomaly detection benchmark with a precision/recall and cost-sensitive decision focus on highly imbalanced transaction data. Runs offline on bundled **synthetic** data by default, and automatically switches to the public Kaggle Credit Card Fraud Detection dataset if downloaded locally under `data/raw/`.
 
 This repository does **not** include the Kaggle Credit Card Fraud Detection dataset.
 
-## Planned features
+## Features
 
-- [x] Synthetic imbalanced dataset generator (for tests and demos)
-- [x] Download script / instructions for the public Kaggle dataset
-- [x] Scaled train/test split
-- [x] Logistic regression baseline (supervised)
-- [x] Isolation Forest baseline (unsupervised anomaly detection)
-- [x] Precision, recall, F1, and average precision reporting
-- [ ] Precision-recall curve plots and threshold tuning
-- [ ] Cost-sensitive evaluation (false negative vs false positive costs)
-- [ ] Additional models (gradient boosting, autoencoder)
-- [ ] Model card documenting limitations and leakage risks
+- [x] Synthetic imbalanced dataset generator (`python -m fraud_detection.generate_sample`)
+- [x] Download script / instructions for the public Kaggle dataset (`scripts/download_data.py`)
+- [x] Chronological train/test split (when `Time` is present) with cyclical time-of-day encoding and train-only scaling
+- [x] Four benchmarked models: Logistic Regression, HistGradientBoostingClassifier, Isolation Forest, and a scikit-learn MLP Reconstruction Autoencoder
+- [x] Precision, recall, F1, average precision (PR AUC), and ROC AUC reporting
+- [x] Precision-recall curve plots and F1 / constraint-based threshold tuning
+- [x] Cost-sensitive evaluation (false-negative transaction dollar loss vs. false-positive review cost)
+- [x] Interactive Streamlit + Plotly explorer (`src/fraud_detection/app.py`) and CLI HTML plot export
+- [x] Model card documenting limitations and leakage risks ([docs/MODEL_CARD.md](docs/MODEL_CARD.md))
+- [x] GitHub Actions CI (`ruff` + `pytest`)
+
+## Precision vs. Recall Tradeoffs in Fraud Detection
+
+In real card-fraud streams, legitimate transactions outnumber fraud by roughly 500:1 (~0.17% prevalence). That extreme imbalance creates two practical consequences:
+
+1. **Accuracy and ROC AUC are misleading.** Predicting "legitimate" on every transaction yields 99.8% accuracy, and a model can score >0.95 ROC AUC while still flooding fraud analysts with false alerts. **Average Precision (PR AUC)** directly reflects how much precision is preserved as recall increases.
+2. **Every threshold is a business cost tradeoff.**
+   - **Lowering the threshold** increases **recall** (catching more fraudulent charges and avoiding chargeback losses) at the expense of **precision** (declining legitimate cards, increasing manual review cost and customer churn).
+   - **Raising the threshold** increases **precision** (fewer false declines) at the expense of **recall** (letting high-value fraud slip through).
+   - Rather than relying on a default `0.5` cutoff, `fraud_detection.evaluate.optimal_cost_threshold` explicitly minimizes `FP * fp_cost + sum(FN_amounts)` to select the dollar-optimal operating point.
 
 ## Tech stack
 
-Python, pandas, NumPy, and scikit-learn.
+- Python 3.11+, pandas, NumPy, scikit-learn
+- Plotly + Streamlit for interactive PR curves, cost curves, and score distributions
 
 ## How to run
 
@@ -31,11 +42,20 @@ Python, pandas, NumPy, and scikit-learn.
 python -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev]"
+
+# Run the multi-model CLI benchmark
 python -m fraud_detection
+
+# Export interactive Plotly HTML plots (PR curves, cost curve, model comparison)
+python -m fraud_detection --fp-cost 5 --export-plots plots
+
+# Launch the interactive Streamlit explorer
+streamlit run src/fraud_detection/app.py
+
+# Lint and test
+ruff check .
 pytest
 ```
-
-The CLI uses the bundled synthetic sample unless you have downloaded `data/raw/creditcard.csv`.
 
 ## Data sources
 
