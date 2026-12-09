@@ -2,6 +2,8 @@
 
 **Status: scaffold / WIP**
 
+Project plan: [docs/PLAN.md](docs/PLAN.md)
+
 A starter project for credit-card fraud and anomaly detection, with a precision/recall focus on a highly imbalanced label. It is meant as a public portfolio scaffold: baselines run, metrics are wired, and the real dataset is downloaded only when you want it.
 
 This repository does **not** include the Kaggle Credit Card Fraud Detection dataset.
