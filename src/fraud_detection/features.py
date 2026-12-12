@@ -37,8 +37,11 @@ def train_test_scaled(
 
     When a ``Time`` column is present, rows are sorted chronologically and
     split forward-in-time (earlier transactions for training, later for
-    testing) to avoid temporal leakage across fraud bursts. Otherwise a
-    stratified random split is used.
+    testing) to avoid temporal leakage across fraud bursts. If that
+    chronological cut drops a label class from either split (for example, a
+    fraud burst occurring entirely after the cutoff) and stratification is
+    feasible, falls back to a stratified split so supervised models can still
+    train and be evaluated. Otherwise a stratified random split is used.
     """
     if not 0.0 < test_size < 1.0:
         raise ValueError(f"test_size must be strictly between 0 and 1, got {test_size!r}")
@@ -55,6 +58,20 @@ def train_test_scaled(
         x_test = features.iloc[split_idx:]
         y_train = labels.iloc[:split_idx]
         y_test = labels.iloc[split_idx:]
+        n_classes = int(labels.nunique())
+        if n_classes >= 2 and (y_train.nunique() < n_classes or y_test.nunique() < n_classes):
+            if (
+                int(labels.value_counts().min()) >= 2
+                and n_test >= n_classes
+                and split_idx >= n_classes
+            ):
+                x_train, x_test, y_train, y_test = train_test_split(
+                    features,
+                    labels,
+                    test_size=n_test,
+                    random_state=seed,
+                    stratify=labels,
+                )
     else:
         features, labels = split_xy(frame)
         x_train, x_test, y_train, y_test = train_test_split(
