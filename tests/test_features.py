@@ -98,3 +98,35 @@ def test_run_baselines_supports_kaggle_style_time_column() -> None:
         assert 0.0 <= values["precision"] <= 1.0
         assert 0.0 <= values["recall"] <= 1.0
         assert 0.0 <= values["average_precision"] <= 1.0
+
+
+@pytest.mark.parametrize("burst_position", ["late", "early"])
+def test_train_test_scaled_falls_back_when_chronological_cut_drops_class(
+    burst_position: str,
+) -> None:
+    rng = np.random.default_rng(123)
+    n_rows = 200
+    labels = [0] * 180 + [1] * 20 if burst_position == "late" else [1] * 20 + [0] * 180
+    frame = pd.DataFrame(
+        {
+            "Time": np.linspace(0.0, 2 * SECONDS_PER_DAY, n_rows),
+            "V1": rng.normal(0.0, 1.0, n_rows) + np.array(labels) * 2.5,
+            "V2": rng.normal(0.0, 1.0, n_rows),
+            "Amount": rng.uniform(5.0, 200.0, n_rows),
+            "Class": labels,
+        }
+    )
+
+    x_train, x_test, y_train, y_test = train_test_scaled(frame, test_size=0.3, seed=7)
+
+    assert len(x_train) == 140
+    assert len(x_test) == 60
+    assert y_train.nunique() == 2
+    assert y_test.nunique() == 2
+
+    metrics = run_baselines(frame)
+    assert set(metrics) == {"logistic_regression", "isolation_forest"}
+    for values in metrics.values():
+        assert 0.0 <= values["precision"] <= 1.0
+        assert 0.0 <= values["recall"] <= 1.0
+        assert 0.0 <= values["average_precision"] <= 1.0
